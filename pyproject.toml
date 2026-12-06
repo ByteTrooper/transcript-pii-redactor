@@ -1,0 +1,13 @@
+[project]
+name = "transcript-pii-redactor"
+version = "0.1.0"
+description = "Rule-based PII redaction for call transcripts: Indian mobile, Aadhaar (Verhoeff), PAN, IFSC, cards (Luhn), email and spoken digits."
+requires-python = ">=3.9"
+license = { text = "MIT" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
