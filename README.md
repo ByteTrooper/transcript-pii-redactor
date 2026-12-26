@@ -12,8 +12,8 @@ Voice-agent transcripts are full of phone numbers, card numbers and ids, and spe
 |---|---|
 | `EMAIL` | standard address pattern |
 | `PHONE` | Indian mobile: optional `+91` or `0`, starts with 6-9, 10 digits, spaces or hyphens allowed |
-| `PAN` | 5 letters, 4 digits, 1 letter |
-| `IFSC` | 4 letters, `0`, 6 alphanumerics |
+| `PAN` | 5 letters, 4 digits, 1 letter, any case |
+| `IFSC` | 4 letters, `0`, 6 alphanumerics, any case |
 | `AADHAAR` | 12 digits (spaces allowed) that pass the Verhoeff checksum |
 | `CARD` | 13-19 digits (spaces or hyphens allowed) that pass the Luhn checksum |
 | `SPOKEN_DIGITS` | 10 or more digit words in a row ("nine eight ... oh"), commas allowed |
@@ -49,7 +49,9 @@ This is a rule-based filter, not a compliance tool. Do not treat it as a guarant
 - Spoken digits are English only (no Hindi or Telugu number words), and digits split across turns or with filler words in between are missed.
 - A valid-looking number that fails its checksum (a mistyped or mis-transcribed Aadhaar or card) is not masked. That is a trade-off for fewer false positives.
 - Landline numbers are not covered.
-- PAN and IFSC patterns can match other uppercase codes with the same shape.
+- PAN and IFSC patterns are matched in either case, because speech-to-text
+  writes them both ways, and they can match other codes with the same shape.
+  Masking a harmless code is the price of not leaking a real one.
 - Not tested on real transcripts.
 
 License: MIT
