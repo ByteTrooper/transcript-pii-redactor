@@ -95,3 +95,29 @@ def test_lower_case_ifsc_is_redacted():
     out, found = redact("branch hdfc0001234 handles it")
     assert [f.kind for f in found] == ["IFSC"]
     assert out == "branch [IFSC] handles it"
+
+
+
+def test_spoken_digits_in_hindi():
+    text = "mera number hai नौ आठ सात छह पांच चार तीन दो एक शून्य"
+    out, found = redact(text)
+    assert [f.kind for f in found] == ["SPOKEN_DIGITS"]
+    assert out == "mera number hai [SPOKEN_DIGITS]"
+
+
+def test_spoken_digits_in_telugu():
+    text = "నా నంబర్ తొమ్మిది ఎనిమిది ఏడు ఆరు ఐదు నాలుగు మూడు రెండు ఒకటి సున్నా"
+    out, found = redact(text)
+    assert [f.kind for f in found] == ["SPOKEN_DIGITS"]
+    assert out == "నా నంబర్ [SPOKEN_DIGITS]"
+
+
+def test_a_word_between_digit_words_breaks_the_run():
+    assert kinds("नौ और आठ, बस इतना") == []
+
+
+def test_dotted_mobile_number():
+    for n in ["98765.43210", "+91 98765.43210"]:
+        out, found = redact(f"call {n} please")
+        assert [f.kind for f in found] == ["PHONE"], n
+        assert out == "call [PHONE] please", n
