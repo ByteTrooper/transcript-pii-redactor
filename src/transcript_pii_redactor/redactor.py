@@ -15,6 +15,7 @@ This is a rule-based filter, not a guarantee. See the README limits.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
@@ -65,19 +66,30 @@ def luhn_valid(number: str) -> bool:
 # --- detectors -------------------------------------------------------------
 
 _DIGIT_WORDS = {
+    # English
     "zero": "0", "oh": "0", "one": "1", "two": "2", "three": "3", "four": "4",
     "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9",
+    # Hindi, including the spellings that differ by anusvara or chandrabindu
+    "शून्य": "0", "ज़ीरो": "0", "जीरो": "0",
+    "एक": "1", "दो": "2", "तीन": "3", "चार": "4",
+    "पांच": "5", "पाँच": "5", "छह": "6", "छे": "6",
+    "सात": "7", "आठ": "8", "नौ": "9",
+    # Telugu
+    "సున్నా": "0", "ఒకటి": "1", "రెండు": "2", "మూడు": "3", "నాలుగు": "4",
+    "ఐదు": "5", "ఆరు": "6", "ఏడు": "7", "ఎనిమిది": "8", "తొమ్మిది": "9",
 }
-_W = "|".join(_DIGIT_WORDS)
 
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 # Case-insensitive on purpose: speech-to-text and people write these in lower
 # case, and a redactor that only knows upper case leaks the ones that are not.
 PAN = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", re.IGNORECASE)
 IFSC = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b", re.IGNORECASE)
-PHONE = re.compile(r"(?<![\d])(?:\+91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
+PHONE = re.compile(r"(?<![\d])(?:\+91[\s-]?|0)?[6-9]\d{4}[\s.\-]?\d{5}(?!\d)")
 LONG_DIGITS = re.compile(r"(?<!\d)\d(?:[ -]?\d){11,18}(?!\d)")  # 12 to 19 digits, spaces/hyphens allowed
-SPOKEN = re.compile(rf"\b(?:(?:{_W})(?:[\s,-]+|\b)){{6,}}", re.IGNORECASE)
+# A digit word can be Devanagari or Telugu, where a vowel sign is a combining
+# mark rather than a letter, so a regex \b cannot see the word boundary. The
+# scanner below walks word characters instead, which works in any script.
+_SEPARATORS = " \t\n,-"
 
 
 @dataclass
@@ -88,8 +100,46 @@ class Finding:
     text: str
 
 
-def _spoken_to_digits(s: str) -> str:
-    return "".join(_DIGIT_WORDS[w.lower()] for w in re.findall(_W, s, re.IGNORECASE))
+def _is_word_char(char: str) -> bool:
+    return char.isalnum() or unicodedata.category(char).startswith("M")
+
+
+def _spoken_runs(text: str) -> List[tuple]:
+    """Spans of consecutive digit words, with the digits they spell out.
+
+    Only whitespace, commas and hyphens may sit between the words of one run,
+    so "नौ, आठ" is one run and "नौ और आठ" is two.
+    """
+    runs = []
+    i, n = 0, len(text)
+    start: Optional[int] = None
+    digits: List[str] = []
+    last_end = 0
+    while i < n:
+        char = text[i]
+        if _is_word_char(char):
+            j = i
+            while j < n and _is_word_char(text[j]):
+                j += 1
+            digit = _DIGIT_WORDS.get(text[i:j].lower())
+            if digit is None:
+                if start is not None:
+                    runs.append((start, last_end, "".join(digits)))
+                    start, digits = None, []
+            else:
+                if start is None:
+                    start, digits = i, []
+                digits.append(digit)
+                last_end = j
+            i = j
+            continue
+        if start is not None and char not in _SEPARATORS:
+            runs.append((start, last_end, "".join(digits)))
+            start, digits = None, []
+        i += 1
+    if start is not None:
+        runs.append((start, last_end, "".join(digits)))
+    return runs
 
 
 def _classify_digits(digits: str) -> Optional[str]:
@@ -111,11 +161,9 @@ def find_pii(text: str) -> List[Finding]:
             found.append(Finding(kind, m.start(), m.end(), m.group()))
     for m in PHONE.finditer(text):
         found.append(Finding("PHONE", m.start(), m.end(), m.group()))
-    for m in SPOKEN.finditer(text):
-        digits = _spoken_to_digits(m.group())
+    for start, end, digits in _spoken_runs(text):
         if len(digits) >= 10:
-            raw = m.group().rstrip(" ,-")
-            found.append(Finding("SPOKEN_DIGITS", m.start(), m.start() + len(raw), raw))
+            found.append(Finding("SPOKEN_DIGITS", start, end, text[start:end]))
     return _resolve(found)
 
 
