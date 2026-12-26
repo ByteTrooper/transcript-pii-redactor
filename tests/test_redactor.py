@@ -78,3 +78,20 @@ def test_custom_placeholder_and_text_preserved():
     out, _ = redact("hi a@b.co bye", {"EMAIL": "***"})
     assert out == "hi *** bye"
     assert redact("nothing here")[0] == "nothing here"
+
+
+
+def test_lower_case_pan_is_redacted():
+    out, found = redact("my pan is abcde1234f, please note it")
+    assert [f.kind for f in found] == ["PAN"]
+    assert out == "my pan is [PAN], please note it"
+
+
+def test_mixed_case_pan_is_redacted():
+    assert kinds("pan AbCdE1234f on file") == ["PAN"]
+
+
+def test_lower_case_ifsc_is_redacted():
+    out, found = redact("branch hdfc0001234 handles it")
+    assert [f.kind for f in found] == ["IFSC"]
+    assert out == "branch [IFSC] handles it"
