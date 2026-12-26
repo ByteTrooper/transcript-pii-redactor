@@ -11,12 +11,12 @@ Voice-agent transcripts are full of phone numbers, card numbers and ids, and spe
 | kind | rule |
 |---|---|
 | `EMAIL` | standard address pattern |
-| `PHONE` | Indian mobile: optional `+91` or `0`, starts with 6-9, 10 digits, spaces or hyphens allowed |
+| `PHONE` | Indian mobile: optional `+91` or `0`, starts with 6-9, 10 digits, spaces, hyphens or dots allowed |
 | `PAN` | 5 letters, 4 digits, 1 letter, any case |
 | `IFSC` | 4 letters, `0`, 6 alphanumerics, any case |
 | `AADHAAR` | 12 digits (spaces allowed) that pass the Verhoeff checksum |
 | `CARD` | 13-19 digits (spaces or hyphens allowed) that pass the Luhn checksum |
-| `SPOKEN_DIGITS` | 10 or more digit words in a row ("nine eight ... oh"), commas allowed |
+| `SPOKEN_DIGITS` | 10 or more digit words in a row, in English, Hindi or Telugu ("nine eight ... oh"), commas allowed |
 
 Checksums keep false positives down: a random 12-digit reference is not called an Aadhaar number, and a 16-digit order id is not called a card unless it passes Luhn.
 
@@ -46,7 +46,7 @@ All test data is synthetic (the card number is a public test number, the Aadhaar
 This is a rule-based filter, not a compliance tool. Do not treat it as a guarantee.
 
 - Names, addresses and dates of birth are not detected.
-- Spoken digits are English only (no Hindi or Telugu number words), and digits split across turns or with filler words in between are missed.
+- Spoken digits cover English, Hindi and Telugu digit words. Other languages, digits split across turns, and runs with a word in between ("nine and eight") are missed.
 - A valid-looking number that fails its checksum (a mistyped or mis-transcribed Aadhaar or card) is not masked. That is a trade-off for fewer false positives.
 - Landline numbers are not covered.
 - PAN and IFSC patterns are matched in either case, because speech-to-text
