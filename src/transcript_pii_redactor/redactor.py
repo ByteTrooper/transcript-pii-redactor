@@ -71,8 +71,10 @@ _DIGIT_WORDS = {
 _W = "|".join(_DIGIT_WORDS)
 
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
-PAN = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")
-IFSC = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b")
+# Case-insensitive on purpose: speech-to-text and people write these in lower
+# case, and a redactor that only knows upper case leaks the ones that are not.
+PAN = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", re.IGNORECASE)
+IFSC = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b", re.IGNORECASE)
 PHONE = re.compile(r"(?<![\d])(?:\+91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
 LONG_DIGITS = re.compile(r"(?<!\d)\d(?:[ -]?\d){11,18}(?!\d)")  # 12 to 19 digits, spaces/hyphens allowed
 SPOKEN = re.compile(rf"\b(?:(?:{_W})(?:[\s,-]+|\b)){{6,}}", re.IGNORECASE)
